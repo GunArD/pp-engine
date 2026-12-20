@@ -1,0 +1,734 @@
+/* ============================================================
+ * P&P-Engine themes — one per role-playing genre
+ *
+ * Ten themes in four genre groups (the order of the Theme dropdown):
+ *   Fantasy     dark-ages (Dark Fantasy, default) · manuscript (High Fantasy)
+ *   Horror      eldritch (Cosmic Horror) · gothic (Gothic Horror)
+ *   Historical  western (Western) · pirates (Pirates) · weimar (Noir)
+ *   Sci-Fi      steampunk (Steampunk) · wasteland (Post-Apocalypse) · neon (Cyberpunk)
+ * Light themes are the paper genres: High Fantasy, Pirates, Steampunk.
+ *
+ * Every theme is built from the same anatomy:
+ *   1. ground        --bg, --bg-glow, --bg-deep, --panel, --card, --surface …
+ *   2. ink           --text, --muted, --h3
+ *   3. accent        --accent (+ -dim, -rgb): the signature colour
+ *   4. second accent --accent-bright: headings, prices, a contrasting hue
+ *   5. font pair     --font-display / --font-body (unique per theme)
+ *   6. card leather  --leather-base / --leather-vignette (trading cards)
+ *   7. one structural touch (bottom of this file)
+ *
+ * All fonts are OFL and bundled (fonts/OFL-*.txt). Themes are pure
+ * CSS-variable overrides on <html data-theme="…">; style.css and
+ * player.css only ever reference variables.
+ * ============================================================ */
+
+/* ---------- bundled fonts ---------- */
+
+/* dark fantasy (default) */
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 500;
+  src: url('../fonts/grenzegotisch-500-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/grenzegotisch-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/ebgaramond-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/ebgaramond-600-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/ebgaramond-italic-400-latin.woff2') format('woff2');
+}
+
+/* cosmic horror */
+@font-face {
+  font-family: 'Cinzel Decorative';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/cinzelddecorative-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cinzel Decorative';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/cinzelddecorative-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IM Fell English';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/imfellenglish-400-latin.woff2') format('woff2');
+}
+
+/* gothic horror (display) */
+@font-face {
+  font-family: 'UnifrakturMaguntia';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/unifrakturmaguntia-400-latin.woff2') format('woff2');
+}
+
+/* cyberpunk */
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 400 900;
+  src: url('../fonts/orbitron-var-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Share Tech Mono';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/sharetechmono-400-latin.woff2') format('woff2');
+}
+
+/* noir */
+@font-face {
+  font-family: 'Germania One';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/germaniaone-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 400 700;
+  src: url('../fonts/oswald-var-latin.woff2') format('woff2');
+}
+
+/* western */
+@font-face {
+  font-family: 'Rye';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/rye-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/zillaslab-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/zillaslab-700-latin.woff2') format('woff2');
+}
+
+/* steampunk (display) + high fantasy (body) */
+@font-face {
+  font-family: 'Cormorant Unicase';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/cormorantunicase-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Unicase';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/cormorantunicase-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/almendra-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/almendra-700-latin.woff2') format('woff2');
+}
+
+/* high fantasy (display) */
+@font-face {
+  font-family: 'Uncial Antiqua';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/uncialantiqua-400-latin.woff2') format('woff2');
+}
+
+/* gothic horror (body) */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/cormorantgaramond-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/cormorantgaramond-600-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/cormorantgaramond-italic-400-latin.woff2') format('woff2');
+}
+
+/* pirates */
+@font-face {
+  font-family: 'Pirata One';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/pirataone-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IM Fell DW Pica';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/imfelldwpica-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IM Fell DW Pica';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/imfelldwpica-italic-400-latin.woff2') format('woff2');
+}
+
+/* steampunk (body) */
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/librecaslontext-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/librecaslontext-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/librecaslontext-italic-400-latin.woff2') format('woff2');
+}
+
+/* post-apocalypse */
+@font-face {
+  font-family: 'Black Ops One';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/blackopsone-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/courierprime-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/courierprime-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/courierprime-italic-400-latin.woff2') format('woff2');
+}
+
+/* ---------- FANTASY · dark fantasy (default) — bone & tarnished gold ---------- */
+
+:root {
+  --bg: #0e0c0a;
+  --bg-glow: #151109;
+  --bg-deep: #070605;
+  --panel: #161310;
+  --panel-border: #3b3226;
+  --card: #121008;
+  --surface: #0a0806;
+  --text: #ddd2b8;
+  --muted: #8d8270;
+  --h3: #b3a179;
+  --accent: #a8853c;
+  --accent-bright: #c9a95c;
+  --accent-dim: #4a3c22;
+  --accent-rgb: 168, 133, 60;
+  --accent-contrast: #100d08;
+  --danger: #7e2d22;
+  --on-danger: #e8ddc8;
+  --btn: #1c1710;
+  --btn-hover: #262012;
+  --btn-hover-text: #ecd9a0;
+  --header-a: #1a1610;
+  --header-b: #121009;
+  --backdrop: rgba(6, 5, 4, 0.72);
+  --player-bg: #050403;
+  --player-chrome: rgba(10, 8, 6, 0.8);
+  --overlay-a: rgba(12, 9, 6, 0.8);
+  --overlay-b: rgba(4, 3, 2, 0.9);
+  --leather-base: #2d2415;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Grenze Gotisch', 'Palatino Linotype', serif;
+  --font-body: 'EB Garamond', 'Palatino Linotype', Georgia, serif;
+}
+
+/* ---------- FANTASY · high fantasy — illuminated parchment, lapis + vermilion (light) ---------- */
+
+html[data-theme="manuscript"] {
+  --bg: #e9dfc6;
+  --bg-glow: #f4ecd6;
+  --bg-deep: #d8cba9;
+  --panel: #f0e7cf;
+  --panel-border: #b9a878;
+  --card: #e6dabb;
+  --surface: #f7f0dd;
+  --text: #2c2418;
+  --muted: #71634e;
+  --h3: #4a3d28;
+  --accent: #2c5a8c;
+  --accent-bright: #8a2f23;
+  --accent-dim: #9db1c6;
+  --accent-rgb: 44, 90, 140;
+  --accent-contrast: #f4ecd6;
+  --danger: #8a2f23;
+  --on-danger: #f4ecd6;
+  --btn: #e2d5b4;
+  --btn-hover: #d3c298;
+  --btn-hover-text: #1f1810;
+  --header-a: #efe6cd;
+  --header-b: #e0d4b4;
+  --backdrop: rgba(60, 50, 35, 0.45);
+  --player-bg: #efe6cd;
+  --player-chrome: rgba(240, 231, 207, 0.85);
+  --overlay-a: rgba(240, 231, 207, 0.82);
+  --overlay-b: rgba(216, 203, 169, 0.92);
+  --leather-base: #e6dabb;
+  --leather-vignette: rgba(60, 40, 10, 0.22);
+  --font-display: 'Uncial Antiqua', 'Palatino Linotype', serif;
+  --font-body: 'Almendra', 'Palatino Linotype', Georgia, serif;
+}
+
+/* ---------- HORROR · cosmic horror — void indigo, sickly green ---------- */
+
+html[data-theme="eldritch"] {
+  --bg: #0a0a14;
+  --bg-glow: #12121f;
+  --bg-deep: #04040a;
+  --panel: #101019;
+  --panel-border: #2c2c44;
+  --card: #0d0d15;
+  --surface: #07070e;
+  --text: #cfc8da;
+  --muted: #7c7690;
+  --h3: #a49bb8;
+  --accent: #568f6a;
+  --accent-bright: #84c79a;
+  --accent-dim: #274434;
+  --accent-rgb: 86, 143, 106;
+  --accent-contrast: #06120a;
+  --danger: #7e2430;
+  --on-danger: #ead9dc;
+  --btn: #14141f;
+  --btn-hover: #1d1d2c;
+  --btn-hover-text: #d9f0e0;
+  --header-a: #14141f;
+  --header-b: #0d0d15;
+  --backdrop: rgba(4, 4, 10, 0.72);
+  --player-bg: #040409;
+  --player-chrome: rgba(8, 8, 14, 0.8);
+  --overlay-a: rgba(8, 8, 16, 0.8);
+  --overlay-b: rgba(3, 3, 8, 0.9);
+  --leather-base: #1c2328;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Cinzel Decorative', 'Palatino Linotype', serif;
+  --font-body: 'IM Fell English', 'Palatino Linotype', Georgia, serif;
+}
+
+/* ---------- HORROR · gothic horror — black velvet, blood crimson + silver ---------- */
+
+html[data-theme="gothic"] {
+  --bg: #0d0709;
+  --bg-glow: #1a0b10;
+  --bg-deep: #060304;
+  --panel: #140a0d;
+  --panel-border: #3e2a30;
+  --card: #110709;
+  --surface: #080405;
+  --text: #e4dcdf;
+  --muted: #8f7f85;
+  --h3: #c0b4b9;
+  --accent: #a51d30;
+  --accent-bright: #c9cdd6;
+  --accent-dim: #4a0f18;
+  --accent-rgb: 165, 29, 48;
+  --accent-contrast: #f3ecee;
+  --danger: #b01e30;
+  --on-danger: #f7eef0;
+  --btn: #1b0d11;
+  --btn-hover: #2a1218;
+  --btn-hover-text: #ffffff;
+  --header-a: #170a0e;
+  --header-b: #0f0609;
+  --backdrop: rgba(8, 3, 5, 0.75);
+  --player-bg: #070304;
+  --player-chrome: rgba(14, 6, 9, 0.8);
+  --overlay-a: rgba(14, 5, 8, 0.8);
+  --overlay-b: rgba(5, 2, 3, 0.9);
+  --leather-base: #24090f;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'UnifrakturMaguntia', 'Palatino Linotype', serif;
+  --font-body: 'Cormorant Garamond', 'Palatino Linotype', Georgia, serif;
+}
+
+/* ---------- HISTORICAL · western — sepia dust & faded gold ---------- */
+
+html[data-theme="western"] {
+  --bg: #171008;
+  --bg-glow: #221709;
+  --bg-deep: #0c0703;
+  --panel: #1e150c;
+  --panel-border: #4d3a24;
+  --card: #191108;
+  --surface: #100a04;
+  --text: #ead9b4;
+  --muted: #9c8465;
+  --h3: #cbb188;
+  --accent: #b8863b;
+  --accent-bright: #dcae5e;
+  --accent-dim: #5c431f;
+  --accent-rgb: 184, 134, 59;
+  --accent-contrast: #1a1006;
+  --danger: #8a3324;
+  --on-danger: #f0e0c0;
+  --btn: #26190e;
+  --btn-hover: #34220f;
+  --btn-hover-text: #f6e8c8;
+  --header-a: #1f150b;
+  --header-b: #150e06;
+  --backdrop: rgba(10, 6, 2, 0.72);
+  --player-bg: #0d0803;
+  --player-chrome: rgba(18, 12, 6, 0.8);
+  --overlay-a: rgba(16, 10, 4, 0.8);
+  --overlay-b: rgba(6, 4, 2, 0.9);
+  --leather-base: #372613;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Rye', serif;
+  --font-body: 'Zilla Slab', Georgia, serif;
+}
+
+/* ---------- HISTORICAL · pirates — sea-chart paper, navy ink + brass (light) ---------- */
+
+html[data-theme="pirates"] {
+  --bg: #ebe2c7;
+  --bg-glow: #f5eed9;
+  --bg-deep: #d6c9a6;
+  --panel: #f1e9d2;
+  --panel-border: #b3a37c;
+  --card: #e7dcbf;
+  --surface: #f8f2e1;
+  --text: #1d2a3a;
+  --muted: #5f6b78;
+  --h3: #2c3e55;
+  --accent: #1f4e79;
+  --accent-bright: #8a5a14;
+  --accent-dim: #9fb3c8;
+  --accent-rgb: 31, 78, 121;
+  --accent-contrast: #f5eed9;
+  --danger: #a8322a;
+  --on-danger: #f5eed9;
+  --btn: #e3d7b6;
+  --btn-hover: #d5c59c;
+  --btn-hover-text: #101a26;
+  --header-a: #efe6cc;
+  --header-b: #ded1ae;
+  --backdrop: rgba(30, 40, 55, 0.4);
+  --player-bg: #efe6cc;
+  --player-chrome: rgba(241, 233, 210, 0.85);
+  --overlay-a: rgba(241, 233, 210, 0.82);
+  --overlay-b: rgba(214, 201, 166, 0.92);
+  --leather-base: #cdb98c;
+  --leather-vignette: rgba(20, 35, 55, 0.22);
+  --font-display: 'Pirata One', 'Palatino Linotype', serif;
+  --font-body: 'IM Fell DW Pica', 'Palatino Linotype', Georgia, serif;
+}
+
+/* ---------- HISTORICAL · noir — black, bone & blood red ---------- */
+
+html[data-theme="weimar"] {
+  --bg: #0b0b0b;
+  --bg-glow: #171717;
+  --bg-deep: #050505;
+  --panel: #111111;
+  --panel-border: #3d3d3d;
+  --card: #0e0e0e;
+  --surface: #070707;
+  --text: #ece7db;
+  --muted: #8b857a;
+  --h3: #c9c2b2;
+  --accent: #c22a1e;
+  --accent-bright: #e0483a;
+  --accent-dim: #57150f;
+  --accent-rgb: 194, 42, 30;
+  --accent-contrast: #f5efe2;
+  --danger: #c22a1e;
+  --on-danger: #f5efe2;
+  --btn: #161616;
+  --btn-hover: #222222;
+  --btn-hover-text: #ffffff;
+  --header-a: #141414;
+  --header-b: #0d0d0d;
+  --backdrop: rgba(5, 5, 5, 0.75);
+  --player-bg: #060606;
+  --player-chrome: rgba(12, 12, 12, 0.8);
+  --overlay-a: rgba(10, 10, 10, 0.8);
+  --overlay-b: rgba(2, 2, 2, 0.9);
+  --leather-base: #2b1817;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Germania One', sans-serif;
+  --font-body: 'Oswald', sans-serif;
+}
+
+/* ---------- SCI-FI · steampunk — engineering paper, verdigris + copper (light) ---------- */
+
+html[data-theme="steampunk"] {
+  --bg: #ddd0b2;
+  --bg-glow: #ece1c8;
+  --bg-deep: #c9ba97;
+  --panel: #e5d9bd;
+  --panel-border: #a89468;
+  --card: #d9cba9;
+  --surface: #f0e7d0;
+  --text: #33291a;
+  --muted: #77684f;
+  --h3: #54452c;
+  --accent: #3e7263;
+  --accent-bright: #a05c2c;
+  --accent-dim: #93b3a5;
+  --accent-rgb: 62, 114, 99;
+  --accent-contrast: #f0e7d0;
+  --danger: #8a3a2a;
+  --on-danger: #f0e6d0;
+  --btn: #d8c9a6;
+  --btn-hover: #c9b78d;
+  --btn-hover-text: #241c10;
+  --header-a: #e8dcc0;
+  --header-b: #d5c7a4;
+  --backdrop: rgba(50, 42, 28, 0.45);
+  --player-bg: #e8dcc0;
+  --player-chrome: rgba(232, 220, 192, 0.85);
+  --overlay-a: rgba(229, 217, 189, 0.82);
+  --overlay-b: rgba(201, 186, 151, 0.92);
+  --leather-base: #d9cba9;
+  --leather-vignette: rgba(60, 40, 10, 0.22);
+  --font-display: 'Cormorant Unicase', serif;
+  --font-body: 'Libre Caslon Text', Georgia, serif;
+}
+
+/* ---------- SCI-FI · post-apocalypse — concrete, hazard yellow + rust ---------- */
+
+html[data-theme="wasteland"] {
+  --bg: #121110;
+  --bg-glow: #1d1a16;
+  --bg-deep: #080807;
+  --panel: #181614;
+  --panel-border: #3f3a32;
+  --card: #14120f;
+  --surface: #0b0a09;
+  --text: #d9d2c3;
+  --muted: #8a8274;
+  --h3: #b8ae9a;
+  --accent: #d9a514;
+  --accent-bright: #c4602f;
+  --accent-dim: #5a4610;
+  --accent-rgb: 217, 165, 20;
+  --accent-contrast: #14110a;
+  --danger: #b5402a;
+  --on-danger: #f2e9dc;
+  --btn: #1f1c18;
+  --btn-hover: #2b2721;
+  --btn-hover-text: #fff2c8;
+  --header-a: #1a1815;
+  --header-b: #12100e;
+  --backdrop: rgba(8, 7, 6, 0.75);
+  --player-bg: #070605;
+  --player-chrome: rgba(14, 13, 11, 0.8);
+  --overlay-a: rgba(14, 12, 10, 0.8);
+  --overlay-b: rgba(5, 5, 4, 0.9);
+  --leather-base: #2a2620;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Black Ops One', sans-serif;
+  --font-body: 'Courier Prime', 'Courier New', monospace;
+}
+
+/* ---------- SCI-FI · cyberpunk — black, cyan + magenta ---------- */
+
+html[data-theme="neon"] {
+  --bg: #05050a;
+  --bg-glow: #0a0a14;
+  --bg-deep: #020204;
+  --panel: #0a0a12;
+  --panel-border: #1e3a44;
+  --card: #08080f;
+  --surface: #04040a;
+  --text: #d5f6ff;
+  --muted: #5e8491;
+  --h3: #8fd9e8;
+  --accent: #00d9ff;
+  --accent-bright: #ff3ea5;
+  --accent-dim: #0e4a5a;
+  --accent-rgb: 0, 217, 255;
+  --accent-contrast: #02121a;
+  --danger: #ff2e5c;
+  --on-danger: #14060a;
+  --btn: #0d0d16;
+  --btn-hover: #151522;
+  --btn-hover-text: #eaffff;
+  --header-a: #0c0c15;
+  --header-b: #07070d;
+  --backdrop: rgba(2, 4, 8, 0.75);
+  --player-bg: #030308;
+  --player-chrome: rgba(6, 8, 14, 0.8);
+  --overlay-a: rgba(4, 6, 12, 0.8);
+  --overlay-b: rgba(1, 2, 5, 0.9);
+  --leather-base: #0b2532;
+  --leather-vignette: rgba(0, 0, 0, 0.45);
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Share Tech Mono', monospace;
+}
+
+/* ---------- 7. structural touches — one per theme ----------
+ * Page-wide overlays are scoped to the control surface (body:has(> header));
+ * the player window only gets Cyberpunk's scanlines, as before. */
+
+/* Dark Fantasy: a thin inner gold rule inside every panel */
+:root:not([data-theme]) .panel,
+html[data-theme="dark-ages"] .panel {
+  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--accent-dim),
+    inset 0 0 34px rgba(0, 0, 0, 0.3);
+}
+
+/* High Fantasy: rubricated headings — a vermilion fleuron and a double rule */
+html[data-theme="manuscript"] .panel h2 {
+  border-bottom: 3px double var(--accent-dim);
+  padding-bottom: 4px;
+}
+html[data-theme="manuscript"] .panel h2::before {
+  content: '❦';
+  color: var(--accent-bright);
+  font-family: var(--font-body);
+}
+
+/* Cosmic Horror: a faint green fog rising from the bottom of the page */
+html[data-theme="eldritch"] body:has(> header)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(ellipse 90% 45% at 50% 105%, rgba(86, 143, 106, 0.16), transparent 70%);
+}
+
+/* Gothic Horror: a crimson vignette and silver double borders */
+html[data-theme="gothic"] body:has(> header)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(70, 0, 12, 0.32) 100%);
+}
+html[data-theme="gothic"] .panel {
+  border: 3px double rgba(201, 205, 214, 0.26);
+}
+
+/* Western: saddle stitching inside every panel */
+html[data-theme="western"] .panel {
+  outline: 1px dashed var(--accent-dim);
+  outline-offset: -6px;
+}
+
+/* Pirates: the faint grid of a sea chart */
+html[data-theme="pirates"] body:has(> header) {
+  background:
+    linear-gradient(rgba(31, 78, 121, 0.07) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(31, 78, 121, 0.07) 1px, transparent 1px) 0 0 / 56px 56px,
+    radial-gradient(ellipse at 50% 25%, var(--bg-glow) 0%, var(--bg) 55%, var(--bg-deep) 100%);
+  background-attachment: fixed;
+}
+
+/* Noir: hard, unblurred shadows and square corners */
+html[data-theme="weimar"] .panel {
+  border-radius: 0;
+  box-shadow: 6px 6px 0 #000;
+}
+html[data-theme="weimar"] button {
+  border-radius: 0;
+}
+
+/* Steampunk: brass rivets in the panel corners */
+html[data-theme="steampunk"] .panel {
+  background-image:
+    radial-gradient(circle at 7px 7px, #a0703a 2.2px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #a0703a 2.2px, transparent 3.2px),
+    radial-gradient(circle at 7px calc(100% - 7px), #a0703a 2.2px, transparent 3.2px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #a0703a 2.2px, transparent 3.2px);
+}
+
+/* (Steampunk's unicase display face is thin: headings and card titles use its bold) */
+html[data-theme="steampunk"] .panel h2,
+html[data-theme="steampunk"] .tc-title {
+  font-weight: 700;
+}
+
+/* Post-Apocalypse: hazard stripes under panel headings, square corners */
+html[data-theme="wasteland"] .panel h2 {
+  padding-bottom: 8px;
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 8px, #111 8px 16px)
+    bottom left / 100% 4px no-repeat;
+}
+html[data-theme="wasteland"] button,
+html[data-theme="wasteland"] .panel,
+html[data-theme="wasteland"] input,
+html[data-theme="wasteland"] select,
+html[data-theme="wasteland"] textarea {
+  border-radius: 0;
+}
+
+/* Cyberpunk: CRT scanlines + hard corners */
+html[data-theme="neon"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg,
+    rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px, transparent 3px);
+}
+
+html[data-theme="neon"] button,
+html[data-theme="neon"] .panel,
+html[data-theme="neon"] input,
+html[data-theme="neon"] select,
+html[data-theme="neon"] textarea,
+html[data-theme="neon"] .dropzone,
+html[data-theme="neon"] .grimoire-card,
+html[data-theme="neon"] dialog.grimoire-detail {
+  border-radius: 0;
+}

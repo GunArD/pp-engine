@@ -1,0 +1,1670 @@
+/* ============================================================
+ * P&P-Engine — control surface layout & components
+ *
+ * All colours come from CSS variables; the palettes and the
+ * bundled fonts live in css/themes.css.
+ * ============================================================ */
+
+/* moderate compaction: everything rem-based scales down ~12% */
+html { font-size: 87.5%; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: radial-gradient(ellipse at 50% 25%, var(--bg-glow) 0%, var(--bg) 55%, var(--bg-deep) 100%) fixed;
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--panel-border); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-dim); }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* sticky: the title row, the transport bar (stop all / master / now
+ * playing) and — on narrow windows — the panel tabs stay in view */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 0;
+  border-bottom: 1px solid var(--panel-border);
+  background: linear-gradient(180deg, var(--header-a) 0%, var(--header-b) 100%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+header h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.7rem;
+  letter-spacing: 0.05em;
+  margin: 0;
+  margin-right: auto;
+  color: var(--accent-bright);
+  text-shadow: 0 0 16px rgba(var(--accent-rgb),0.25);
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.theme-control select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.fade-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.master-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+
+.master-control input {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+.fade-control input {
+  width: 56px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 2px 6px;
+  font-family: var(--font-body);
+}
+
+button {
+  background: var(--btn);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 5px 12px;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+}
+
+button:hover {
+  background: var(--btn-hover);
+  border-color: var(--accent);
+  color: var(--btn-hover-text);
+}
+
+button:active { transform: scale(0.98); }
+button:disabled { opacity: 0.45; cursor: default; }
+
+input[type="range"] { accent-color: var(--accent); }
+
+.hidden { display: none !important; }
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px;
+  padding: 10px 14px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.3);
+}
+
+.panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  color: var(--accent-bright);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.panel h2 .hint {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: normal;
+  font-variant: normal;
+  color: var(--muted);
+}
+
+/* sub-headings inside the merged Audio panel */
+.panel h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: var(--h3);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.panel h3 .hint {
+  font-size: 0.72rem;
+  font-weight: normal;
+  font-variant: normal;
+  color: var(--muted);
+}
+
+.audio-layer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.audio-layer + .audio-layer {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 10px;
+}
+
+.sound-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.sound-list li {
+  display: flex;
+  gap: 6px;
+}
+
+.sound-btn {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sound-btn.playing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.remove-btn {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  padding: 4px 9px;
+  font-variant: normal;
+}
+
+.remove-btn:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.sfx-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.sfx-btn {
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visual-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+/* the ✕ is a round badge on the thumbnail's corner (hover / focus) */
+.visual-item {
+  position: relative;
+  display: flex;
+}
+
+.visual-item .visual-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  line-height: 18px;
+  background: var(--panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.visual-item:hover .visual-remove,
+.visual-item:focus-within .visual-remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.visual-on-screen {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  font-variant: normal;
+}
+
+.visual-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  max-width: 130px;
+}
+
+.visual-btn img {
+  max-width: 110px;
+  max-height: 70px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.visual-icon {
+  font-size: 2rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.visual-label {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.visual-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+#playerBtn.active-player {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 10px rgba(var(--accent-rgb),0.3);
+}
+
+#blackoutBtn.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+/* ---------- player tokens ---------- */
+
+#tokensLayerBtn.off {
+  color: var(--muted);
+}
+
+.token-stage {
+  /* width / height set by sizeTokenStage() (js/ui.js): the player window's shape */
+  position: relative;
+  width: 100%;
+  height: 260px;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px dashed var(--panel-border);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  touch-action: none;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.stage-token {
+  position: absolute;
+  /* to scale with the player screen (updateStageTokenSize in js/ui.js) */
+  width: var(--stage-token-size, 16px);
+  height: var(--stage-token-size, 16px);
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage-token:active { cursor: grabbing; }
+
+/* hidden per token: dimmed on the mini-stage, translucent in the list */
+.stage-token.dim { opacity: 0.25; }
+
+.token-vis {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--accent-bright);
+  padding: 3px 9px;
+  font-variant: normal;
+  line-height: 1;
+}
+
+.token-vis.off {
+  color: var(--muted);
+}
+
+.token-row.token-hidden { opacity: 0.55; }
+
+.token-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.token-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.token-row select,
+.token-row input[type="text"] {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 3px 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.token-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.token-row input[type="color"] {
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+
+/* token shapes — shared geometry (mirrored in css/player.css) */
+[data-shape="circle"] .shape-box,
+.shape-box[data-shape="circle"] { border-radius: 50%; }
+[data-shape="square"] .shape-box { border-radius: 0; }
+[data-shape="triangle"] .shape-box { clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+[data-shape="diamond"] .shape-box { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+[data-shape="star"] .shape-box { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+[data-shape="hexagon"] .shape-box { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%); }
+
+/* stage dots use the same shapes but are plain colored boxes */
+.stage-token .dot-shape { width: 100%; height: 100%; background: var(--dot-color, #a8853c); }
+.stage-token[data-shape="circle"] .dot-shape { border-radius: 50%; }
+.stage-token[data-shape="triangle"] .dot-shape { clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+.stage-token[data-shape="diamond"] .dot-shape { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+.stage-token[data-shape="star"] .dot-shape { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.stage-token[data-shape="hexagon"] .dot-shape { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%); }
+
+.layer-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.layer-controls .volume {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.mute-btn {
+  width: 40px;
+  padding: 5px 0;
+  text-align: center;
+  font-variant: normal;
+}
+
+
+/* ---------- The Unholy Grimoire ---------- */
+
+.grimoire-types {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.grimoire-type-row,
+.grimoire-subtype-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.grimoire-type-row .grimoire-type-name { cursor: pointer; }
+
+/* ▸ unfolds the per-subtype counts of a type */
+.grimoire-type-toggle {
+  width: 1.6em;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.grimoire-type-toggle:hover { color: var(--text); background: none; }
+
+.grimoire-subtypes {
+  display: none;
+  margin: 2px 0 6px 1.6em;
+  padding-left: 8px;
+  border-left: 1px solid var(--panel-border);
+}
+.grimoire-type-block.expanded .grimoire-subtypes { display: grid; }
+
+.grimoire-type-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grimoire-type-hint {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-width: 10em;
+  text-align: right;
+}
+
+.grimoire-type-row input[type="number"],
+.grimoire-subtype-row input[type="number"] {
+  width: 56px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 2px 6px;
+  font-family: var(--font-body);
+}
+
+.grimoire-search {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 4px 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.grimoire-owned-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.grimoire-owned-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.grimoire-owned-row:hover { background: rgba(var(--accent-rgb),0.1); }
+
+.grimoire-owned-row input { accent-color: var(--accent); }
+
+.grimoire-owned-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* reset the global <button> styles — this is a text link in disguise */
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.grimoire-owned-meta {
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.grimoire-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.grimoire-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grimoire-card {
+  background: var(--card);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.grimoire-card:hover { border-color: var(--accent); }
+
+.grimoire-card.claimed {
+  opacity: 0.55;
+  border-color: var(--accent-dim);
+}
+
+.grimoire-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.grimoire-card-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.05em;
+  letter-spacing: 0.02em;
+  color: var(--accent-bright);
+}
+
+.grimoire-badge {
+  font-size: 0.7rem;
+  color: var(--muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.grimoire-card-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.grimoire-card-desc {
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.grimoire-card-lore {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 4px;
+}
+
+.grimoire-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+/* ---------- grimoire player-screen reveal ---------- */
+
+#grimoireRevealBtn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* during a reveal the result cards double as the GM's choice buttons */
+.grimoire-card.choice {
+  border-color: var(--accent);
+  animation: grimoire-choice-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes grimoire-choice-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(var(--accent-rgb),0.4); }
+  50% { box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(var(--accent-rgb),0.45); }
+}
+
+/* manual results editing: search rows get a "+" button, result cards a "✕" */
+
+.grimoire-add-btn,
+.grimoire-remove-btn,
+.grimoire-detail-close {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  padding: 0 7px;
+  font-variant: normal;
+  line-height: 1.5;
+}
+
+.grimoire-add-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.grimoire-remove-btn {
+  margin-left: auto;
+  align-self: center;
+}
+
+.grimoire-remove-btn:hover,
+.grimoire-detail-close:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.grimoire-owned-title,
+.grimoire-card-title {
+  cursor: pointer;
+}
+
+.grimoire-owned-title:hover,
+.grimoire-card-title:hover {
+  text-decoration: underline;
+}
+
+/* full-entry detail overlay */
+
+dialog.grimoire-detail {
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-body);
+  border: 1px solid var(--accent-dim);
+  border-radius: 2px;
+  padding: 14px 18px;
+  max-width: 560px;
+  width: calc(100vw - 48px);
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), inset 0 0 34px rgba(0, 0, 0, 0.3);
+}
+
+dialog.grimoire-detail::backdrop {
+  background: var(--backdrop);
+}
+
+.grimoire-detail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.grimoire-detail-title {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  color: var(--accent-bright);
+}
+
+.grimoire-detail-meta {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.grimoire-detail-desc {
+  margin-top: 10px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.grimoire-detail-lore {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.grimoire-detail-reqs {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.grimoire-detail-source {
+  margin-top: 10px;
+  font-size: 0.72rem;
+}
+
+/* ---------- Player Overview ---------- */
+
+.player-tabs-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.player-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  max-height: 110px; /* many players: wrap + scroll instead of growing forever */
+  overflow-y: auto;
+}
+
+.player-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 170px;
+  font-variant: normal; /* names are data, not chrome */
+}
+
+.player-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-tab-remove {
+  color: var(--muted);
+  padding: 0 2px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.player-tab-remove:hover {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.player-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.player-tab.active .player-tab-remove {
+  color: var(--accent-contrast);
+}
+
+.player-tab.active .player-tab-remove:hover {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.player-empty {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+
+.player-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.player-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.player-field-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+}
+
+.player-field input[type="text"],
+.player-field textarea {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 3px 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.player-field textarea {
+  resize: vertical;
+  min-height: 6em;
+  line-height: 1.35;
+}
+
+.pf-wide { grid-column: span 6; }
+.pf-third { grid-column: span 2; }
+.pf-half { grid-column: span 3; }
+
+/* ---------- grimoire shop (js/shop.js) ---------- */
+
+#shopOpenBtn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+#shopSelect,
+.settings-select,
+.shop-name {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 3px 8px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+#shopSelect { max-width: 220px; cursor: pointer; }
+.shop-name { width: 160px; }
+
+.shop-cards {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+/* flex-shrink: 0 — overflow:hidden drops a flex item's automatic minimum
+ * height, so without it a long shop squeezes every card (clipping the price
+ * field) instead of letting .shop-cards scroll. */
+.shop-card {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.shop-price-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  cursor: default;
+}
+
+.shop-price-input {
+  width: 80px;
+  background: var(--surface);
+  color: var(--accent-bright);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 2px 6px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.shop-price-input:focus { border-color: var(--accent); outline: none; }
+
+.shop-price-unit {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.shop-coins { font-size: 0.75rem; }
+
+/* sold: dimmed, with a diagonal VERKAUFT stamp across the card */
+.shop-stamp {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  color: #d8432f;
+  border: 3px solid #d8432f;
+  border-radius: 3px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.shop-card.sold .shop-stamp { display: block; }
+
+.shop-card.sold > :not(.shop-stamp) { opacity: 0.4; }
+
+/* ============================================================
+ * Layout: transport bar, panel tabs, sub-tabs, folding sections,
+ * compact controls, ⚙ settings dialog (js/layout.js)
+ * ============================================================ */
+
+/* ---------- transport bar (header) ---------- */
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 8px;
+  min-width: 0;
+}
+
+.now-playing {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+.icon-btn {
+  padding: 3px 10px;
+  font-size: 1.05rem;
+  font-variant: normal;
+  line-height: 1.2;
+}
+
+/* ---------- panel tabs (narrow windows only) ---------- */
+
+.panel-tabs {
+  display: none;
+  gap: 2px;
+  margin: 0 -16px;
+  padding: 0 12px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.panel-tabs button {
+  position: relative;
+  flex: 1;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 8px 6px;
+  font-size: 0.95rem;
+}
+
+.panel-tabs button:hover {
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--text);
+}
+
+.panel-tabs button.active {
+  color: var(--accent-bright);
+  border-bottom-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* status dot: Screen = player window open, Grimoire = reveal / shop running */
+.panel-tabs button.flag::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* ---------- section headings: "+ Add" buttons, folding ---------- */
+
+.panel h3 .add-btn {
+  margin-left: auto;
+  align-self: center;
+  padding: 1px 9px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.foldable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.panel h3.foldable::before,
+.panel h2.foldable::before {
+  content: '▾';
+  display: inline-block;
+  width: 0.9em;
+  color: var(--muted);
+  font-size: 0.8em;
+  transition: transform 0.15s;
+}
+
+.panel .collapsed > h3.foldable::before,
+.panel.collapsed > h2.foldable::before {
+  transform: rotate(-90deg);
+}
+
+.audio-layer.collapsed > :not(h3) { display: none !important; }
+
+/* drop target: the whole section lights up */
+[data-drop-layer].dragover {
+  outline: 1px dashed var(--accent);
+  outline-offset: 3px;
+  background: rgba(var(--accent-rgb), 0.07);
+}
+
+/* ---------- ambient / music lists as compact chips ---------- */
+
+.sound-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sound-list li {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0;
+}
+
+.sound-list .sound-btn {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+/* the ✕ floats on the chip's corner and shows on hover / keyboard focus */
+.sound-list .remove-btn {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  line-height: 16px;
+  background: var(--panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.sound-list li:hover .remove-btn,
+.sound-list li:focus-within .remove-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------- grimoire sub-tabs ---------- */
+
+.sub-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.sub-tabs button {
+  flex: 1;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 5px 8px;
+}
+
+.sub-tabs button.active {
+  background: var(--card);
+  border-color: var(--panel-border);
+  color: var(--accent-bright);
+  margin-bottom: -1px;
+  padding-bottom: 6px;
+}
+
+.sub-pane { display: none; }
+
+.sub-pane.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#shopSelect { max-width: 180px; }
+
+/* ---------- ⚙ settings dialog ---------- */
+
+dialog.settings-dialog {
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font-body);
+  border: 1px solid var(--accent-dim);
+  border-radius: 2px;
+  padding: 0;
+  width: min(460px, calc(100vw - 32px));
+  max-height: 85vh;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), inset 0 0 34px rgba(0, 0, 0, 0.3);
+}
+
+dialog.settings-dialog::backdrop { background: var(--backdrop); }
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  color: var(--accent-bright);
+}
+
+.settings-dialog h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: var(--h3);
+}
+
+.settings-dialog .audio-layer + .audio-layer {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 10px;
+}
+
+/* ---------- wide windows: all panels side by side ---------- */
+
+@media (min-width: 1200px) {
+  main { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .panel.collapsed > :not(h2) { display: none !important; }
+}
+
+/* ---------- narrow windows (e.g. half a screen): one panel per tab ---------- */
+
+@media (max-width: 1199px) {
+  header { padding: 6px 12px 0; gap: 4px; }
+  header h1 { font-size: 1.3rem; }
+  .transport { padding-bottom: 6px; }
+  .master-control input { width: 90px; }
+
+  .panel-tabs { display: flex; margin: 0 -12px; }
+
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+
+  main .panel { display: none; padding: 8px 10px; gap: 8px; }
+  main[data-tab="audio"] .panel[data-tab="audio"],
+  main[data-tab="visuals"] .panel[data-tab="visuals"],
+  main[data-tab="grimoire"] .panel[data-tab="grimoire"],
+  main[data-tab="players"] .panel[data-tab="players"] { display: flex; }
+
+  /* the tab already names the panel (and panels never fold in tab mode) */
+  .panel > h2 { display: none; }
+
+  .sound-list, .sfx-grid, .visual-grid { max-height: none; }
+  .grimoire-results, .shop-cards { max-height: none; }
+}
+
+/* very narrow (a third of a screen, phones): tighter still */
+@media (max-width: 620px) {
+  .header-controls #folderState { display: none; }
+  .now-playing { display: none; }
+  .panel-tabs button { font-size: 0.85rem; padding: 6px 4px 5px; }
+}
+
+/* ⚙ Settings → Shop: price preview by level */
+.shop-price-preview {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* ---------- toasts (js/toast.js) ---------- */
+
+.toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(560px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 7px 14px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--accent-dim);
+  border-radius: 3px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  font-size: 0.88rem;
+  animation: toast-in 0.18s ease-out;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.leaving { opacity: 0; transform: translateY(6px); }
+
+.toast-undo { border-color: var(--accent); }
+
+.toast-undo span { flex: 1; min-width: 0; }
+
+.toast-undo-btn {
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- cleaner sound chips + volume rows ---------- */
+
+/* file names read better in normal case than in the theme's small caps */
+.sound-btn,
+.sfx-btn,
+.visual-label {
+  font-variant: normal;
+  letter-spacing: 0.01em;
+}
+
+.mute-btn { font-size: 0.95rem; }
+
+.mute-btn.muted {
+  border-color: var(--danger);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.vol-value {
+  min-width: 3.4em;
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.vol-value.muted { text-decoration: line-through; opacity: 0.6; }
+
+/* token shape picker: glyphs instead of words */
+.token-row select.token-shape {
+  width: 48px;
+  padding: 3px 4px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ---------- compact Grimoire ---------- */
+
+/* type counts: name · count · hint kept together; two per row when wide */
+.grimoire-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 4px 18px;
+}
+
+.grimoire-type-row {
+  display: grid;
+  grid-template-columns: 1.6em minmax(4em, 9em) 56px auto;
+  justify-content: start;
+}
+
+/* an unfolded type takes the full width; its subtypes flow in columns */
+.grimoire-type-block.expanded { grid-column: 1 / -1; }
+
+.grimoire-subtypes {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 18px;
+}
+
+.grimoire-subtype-row {
+  display: grid;
+  grid-template-columns: minmax(4em, 9em) 56px auto;
+  justify-content: start;
+  font-size: 0.8rem;
+}
+
+.grimoire-type-hint {
+  min-width: 0;
+  text-align: left;
+  font-size: 0.75rem;
+}
+
+/* roll-result + shop cards are compact: one-line description, no lore
+ * (the title opens the full entry) */
+.grimoire-card:not(.expanded) .grimoire-card-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.grimoire-card:not(.expanded) .grimoire-card-lore { display: none; }
+
+/* ---------- folder badge + one-line header on wide screens ---------- */
+
+.folder-badge {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: default;
+}
+
+.folder-badge[data-state="ok"] { border-color: var(--accent-dim); color: var(--text); }
+.folder-badge[data-state="warn"] { border-color: var(--danger); color: var(--text); cursor: pointer; }
+
+@media (min-width: 1200px) {
+  /* title · Stop all · Master · now playing · Restore/Load/Save · folder · ⚙ */
+  header {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 16px;
+  }
+  .header-row { display: contents; }
+  header h1 { order: 0; margin-right: 0; font-size: 1.5rem; }
+  .transport { order: 1; flex: 1; padding-bottom: 0; }
+  .header-controls { order: 2; }
+}
+
+/* ---------- ⚗ Brewing station (Grimoire sub-tab) ---------- */
+
+.brew-search { flex: 1; min-width: 140px; width: auto; }
+
+.brew-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.brew-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 8px;
+  font-size: 0.8rem;
+  font-variant: normal;
+  letter-spacing: 0;
+  transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.brew-chip-count {
+  font-size: 0.68rem;
+  color: var(--muted);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* selected: solid accent */
+.brew-chip.selected,
+.brew-chip.selected:hover {
+  background: var(--accent);
+  border-color: var(--accent-bright);
+  color: var(--accent-contrast);
+}
+.brew-chip.selected .brew-chip-count { color: var(--accent-contrast); border-color: var(--accent-contrast); }
+
+/* partner: forms a potion together with the selection */
+.brew-chip.partner {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.45);
+}
+.brew-chip.partner .brew-chip-count { color: var(--accent-bright); border-color: var(--accent-dim); }
+
+/* dim: no potion with the current selection */
+.brew-chip.dim { opacity: 0.35; }
+.brew-chip.dim:hover { opacity: 0.8; }
+
+/* owned ingredients (Owned list) get a small marker */
+.brew-chip.owned > span:first-child::before,
+.brew-part.owned::before { content: '● '; font-size: 0.7em; }
+
+.brew-card { cursor: default; }
+.brew-card.complete { border-color: var(--accent); }
+
+.brew-state {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.brew-card.complete .brew-state { color: var(--accent-bright); }
+
+.brew-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.brew-part {
+  padding: 0 7px;
+  font-size: 0.74rem;
+  font-variant: normal;
+  letter-spacing: 0;
+  line-height: 1.6;
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.brew-part.have {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+
+/* ---------- shop: per-type / per-subtype price offsets ---------- */
+/* same foldable rows as the Draw counts, with room for negative numbers */
+#shopTypeOffsets input[type="number"] { width: 64px; }
+#shopTypeOffsets .grimoire-type-row { grid-template-columns: 1.6em minmax(4em, 9em) 64px auto; }
+#shopTypeOffsets .grimoire-subtype-row { grid-template-columns: minmax(4em, 9em) 64px auto; }
+/* the settings dialog is narrow: one type per line, previews may wrap */
+#shopTypeOffsets { grid-template-columns: 1fr; }
+#shopTypeOffsets .grimoire-subtypes { grid-template-columns: 1fr; }
+#shopTypeOffsets .grimoire-type-hint { white-space: normal; }
+
+/* ↻ reroll one entry (roll results + shop wares) */
+.grimoire-reroll-btn {
+  margin-left: auto;
+  align-self: center;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+  padding: 0 7px;
+  font-variant: normal;
+  line-height: 1.5;
+}
+.grimoire-reroll-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.grimoire-reroll-btn + .grimoire-remove-btn { margin-left: 0; }
+
+/* ---------- token multi-select (mini-stage + list) ---------- */
+.token-stage { cursor: crosshair; }
+
+/* ring that follows the clip-path shapes: drop-shadow on the dot */
+.stage-token.selected {
+  filter: drop-shadow(0 0 1.5px var(--accent-bright)) drop-shadow(0 0 1.5px var(--accent-bright))
+          drop-shadow(0 0 4px rgba(var(--accent-rgb), 0.9));
+  z-index: 2;
+}
+
+.stage-marquee {
+  position: absolute;
+  border: 1px dashed var(--accent-bright);
+  background: rgba(var(--accent-rgb), 0.12);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.token-row.selected {
+  box-shadow: inset 3px 0 0 var(--accent-bright);
+  background: rgba(var(--accent-rgb), 0.1);
+  padding-left: 6px;
+}
+
+/* token names on the mini-stage: the player screen's label (css/player.css
+ * .token .tname) scaled by --stage-scale; never below 7 px so it stays readable */
+.stage-token .dot-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: calc(4px * var(--stage-scale, 0.25));
+  padding: calc(1px * var(--stage-scale, 0.25)) calc(8px * var(--stage-scale, 0.25));
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+  background: var(--player-chrome);
+  color: var(--text);
+  font-size: max(7px, calc(12px * var(--stage-scale, 0.25)));
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---------- ✦ Fähigkeiten (ability tree, Grimoire sub-tab) ---------- */
+/* reuses the brewing chips / cards; two extra highlight kinds */
+
+/* combines: required together with a marked ability */
+.brew-chip.combines {
+  border-style: dashed;
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+/* needs: prerequisite of a marked ability */
+.brew-chip.needs {
+  border-style: dotted;
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.abil-filter select { max-width: 160px; }

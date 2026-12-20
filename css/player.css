@@ -1,0 +1,393 @@
+/* ============================================================
+ * P&P-Engine — player window (second display)
+ *
+ * All colours come from CSS variables; the palettes and the
+ * bundled fonts live in css/themes.css. Blackout stays pure
+ * black and PDF frames stay black on every theme — those are
+ * functional, not decorative.
+ * ============================================================ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--player-bg);
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+
+#content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-img {
+  /* always fit the window (scaling small images up too), exactly like the
+   * GM's token mini-stage (background-size: contain), so tokens line up */
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pdf-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+#blackout {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 10;
+}
+
+/* ---------- player tokens ---------- */
+
+#tokens {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#tokens.hidden { display: none; }
+
+.token {
+  position: absolute;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.token.dragging { cursor: grabbing; }
+
+.token .shape-box {
+  width: 100%;
+  height: 100%;
+}
+
+.token[data-shape="circle"] .shape-box { border-radius: 50%; }
+.token[data-shape="square"] .shape-box { border-radius: 0; }
+.token[data-shape="triangle"] .shape-box { clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+.token[data-shape="diamond"] .shape-box { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+.token[data-shape="star"] .shape-box { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.token[data-shape="hexagon"] .shape-box { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%); }
+
+.token .tname {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+  background: var(--player-chrome);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#nameTag {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 20;
+  padding: 4px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  background: var(--player-chrome);
+  color: var(--text);
+  font-size: 0.8rem;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#fsBtn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 20;
+  background: var(--player-chrome);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  padding: 6px 12px;
+  font-size: 1rem;
+  cursor: pointer;
+  opacity: 0.25;
+  transition: opacity 0.15s;
+}
+
+#fsBtn:hover { opacity: 1; }
+
+.hidden { display: none !important; }
+
+/* ---------- Unholy Grimoire reveal overlay ---------- */
+
+/* Sits on top of everything (blackout is z-index 10, name tag / fullscreen
+ * button 20) but never clears what is underneath — translucent backdrop. */
+#grimoireOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  background: radial-gradient(ellipse at 50% 45%, var(--overlay-a) 0%, var(--overlay-b) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+#grimoireOverlay.closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* gap, padding and column widths are set by fitGrimoireGrid() in js/player.js
+ * so the cards grow to fill the whole player window. */
+.tc-grid {
+  display: grid;
+  justify-content: center;
+  align-content: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.tc-wrap {
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  perspective: 1400px;
+}
+
+.tc-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.35, 0.1, 0.25, 1);
+}
+
+#grimoireOverlay.revealed .tc-card { transform: rotateY(180deg); }
+#grimoireOverlay.instant .tc-card { transition: none; }
+
+.tc-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* Leather in the theme's colours, shared by both card faces: an embossed
+ * noise tile (wrinkles + pores, lit from the top left) in neutral grey,
+ * blended soft-light onto the leather colour, so the grain lightens/darkens
+ * whatever colour the theme gives it. Worn, darker edges.
+ * Each theme sets --leather-base / --leather-vignette in css/themes.css;
+ * --card-leather / --card-vignette fall back to an accent-tinted button
+ * colour if a theme doesn't. */
+.tc-card {
+  --leather-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='l' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='3' stitchTiles='stitch' result='w'/%3E%3CfeTurbulence type='turbulence' baseFrequency='0.07' numOctaves='2' seed='11' stitchTiles='stitch' result='p'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='1' seed='9' stitchTiles='stitch' result='g'/%3E%3CfeComposite in='w' in2='p' operator='arithmetic' k2='0.5' k3='0.6' result='wp'/%3E%3CfeComposite in='wp' in2='g' operator='arithmetic' k2='1' k3='0.18' result='h'/%3E%3CfeDiffuseLighting in='h' surfaceScale='1.8' diffuseConstant='1' lighting-color='%23fff' result='lit'%3E%3CfeDistantLight azimuth='235' elevation='55'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix in='lit' type='matrix' values='1 0 0 0 -0.32  1 0 0 0 -0.32  1 0 0 0 -0.32  0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23l)'/%3E%3C/svg%3E");
+  --card-leather: var(--leather-base, color-mix(in srgb, var(--accent) 12%, var(--btn)));
+  --card-vignette: var(--leather-vignette, rgba(0, 0, 0, 0.45));
+  --leather-edge: color-mix(in srgb, var(--card-leather) 55%, #000);
+}
+
+.tc-face {
+  background-color: var(--card-leather);
+  background-image:
+    radial-gradient(ellipse at 50% 45%, transparent 45%, var(--card-vignette) 100%),
+    var(--leather-tile);
+  background-size: 100% 100%, 300px 300px;
+  background-blend-mode: normal, soft-light;
+}
+
+/* card back — leather, faint accent glow around the eye */
+.tc-back {
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb), 0.14), transparent 58%),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, var(--card-vignette) 100%),
+    var(--leather-tile);
+  background-size: 100% 100%, 100% 100%, 300px 300px;
+  background-blend-mode: normal, normal, soft-light;
+  border: 1px solid var(--accent-dim);
+  box-shadow: inset 0 0 0 3px var(--leather-edge), inset 0 0 0 4px var(--accent-dim),
+    inset 0 0 30px var(--card-vignette), 0 0 24px rgba(var(--accent-rgb), 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* campaign logo: hand-inked eye (EYE_LOGO_SVG in js/player.js), drawn in
+ * the theme accent; sized relative to the card, not the text */
+.tc-sigil {
+  display: block;
+  width: 64%;
+  color: var(--accent);
+  filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.55));
+  opacity: 0.9;
+}
+
+.tc-sigil svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* card front — trading-card layout */
+/* Card text scales with the card: js/player.js sets the grid's font-size to
+ * ~5% of the card width, so every em below grows/shrinks proportionally. */
+.tc-front {
+  transform: rotateY(180deg);
+  /* a wash of the leather colour over the grain keeps the text legible */
+  background-image:
+    radial-gradient(ellipse at 50% 45%, transparent 45%, var(--card-vignette) 100%),
+    linear-gradient(color-mix(in srgb, var(--card-leather) 50%, transparent),
+      color-mix(in srgb, var(--card-leather) 50%, transparent)),
+    var(--leather-tile);
+  background-size: 100% 100%, 100% 100%, 300px 300px;
+  background-blend-mode: normal, normal, soft-light;
+  border: 1px solid var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 40px var(--card-vignette),
+    0 0 22px rgba(var(--accent-rgb), 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.55em;
+  padding: 0.9em 1.05em;
+  color: var(--text);
+}
+
+.tc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.tc-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.35em;
+  letter-spacing: 0.02em;
+  color: var(--accent-bright);
+  /* full title, never shortened — wraps instead of truncating */
+  overflow-wrap: anywhere;
+}
+
+.tc-level {
+  font-size: 0.85em;
+  color: var(--muted);
+  border: 1px solid var(--accent-dim);
+  border-radius: 2px;
+  padding: 0.12em 0.75em;
+  white-space: nowrap;
+}
+
+.tc-type {
+  font-size: 0.85em;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 0.5em;
+}
+
+/* natural height (no flex-grow / clipping): fitCardText() in js/player.js
+ * measures it and shrinks the shared text size until every card fits */
+.tc-text {
+  font-size: 1.15em;
+  line-height: 1.35;
+}
+
+.tc-lore {
+  margin-top: auto; /* sits at the bottom of the card when there is room */
+  font-size: 0.9em;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---------- grimoire shop: prices + VERKAUFT ---------- */
+
+/* Shop cards carry a price row below the card: the wrap is no longer a
+ * fixed 5/7 box — the card keeps that ratio and the price sits under it.
+ * fitGrimoireGrid() reserves the extra height (PRICE_ROW_RATIO in js/player.js). */
+.tc-wrap.tc-priced {
+  aspect-ratio: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.tc-wrap.tc-priced .tc-card {
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.tc-price {
+  margin-top: 0.4em;
+  text-align: center;
+  font-family: var(--font-display);
+  /* base size, not the fitted text size: the row height is reserved by
+   * PRICE_ROW_RATIO in js/player.js */
+  font-size: calc(var(--tc-base, 1em) * 1.3);
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--accent-bright);
+  text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45), 0 1px 2px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  transition: opacity 0.4s ease;
+}
+
+/* a sold ware flips back face-down (animated: the base .tc-card transition) */
+#grimoireOverlay.revealed .tc-wrap.sold .tc-card { transform: rotateY(0deg); }
+
+.tc-wrap.sold .tc-price {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+/* The stamp lives on the card back. In a shop the back only shows once a
+ * ware is sold, so it needs no toggling of its own. */
+.tc-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(var(--tc-base, 1em) * 2.2); /* base size, like the logo */
+  letter-spacing: 0.08em;
+  color: #d8432f;
+  border: 0.14em solid #d8432f;
+  border-radius: 0.12em;
+  padding: 0.05em 0.35em;
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
+  box-shadow: 0 0 0 0.06em color-mix(in srgb, #d8432f 40%, transparent),
+    0 0 18px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 0 6px rgba(216, 67, 47, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* fitCardText() (js/player.js) measures the cards with this class on the
+ * grid: the lore's natural position (no bottom pinning), and no mid-word
+ * wrapping, so a word too wide for the card shows up as overflow. */
+.tc-grid.tc-measuring .tc-lore { margin-top: 0; }
+.tc-grid.tc-measuring .tc-title,
+.tc-grid.tc-measuring .tc-text,
+.tc-grid.tc-measuring .tc-lore { overflow-wrap: normal; }

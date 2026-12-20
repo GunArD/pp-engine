@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>P&P-Engine</title>
+  <link rel="stylesheet" href="css/themes.css?v=20261217f">
+  <link rel="stylesheet" href="css/style.css?v=20261217f">
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <h1>P&P-Engine</h1>
+      <div class="header-controls">
+        <button id="restoreBtn" class="hidden" title="Reload sounds from your saved session">Restore session</button>
+        <button id="loadFolderBtn" title="Load an adventure folder (ambient/music/soundeffects/visuals/database subfolders)">Load folder…</button>
+        <button id="saveSettingsBtn" title="Write settings.json into the loaded adventure folder. Without the File System Access API (e.g. Brave default) it downloads settings.json instead — a last resort.">Save settings</button>
+        <span id="folderState" class="hint" title="No adventure folder loaded — settings stay in this browser (localStorage)"></span>
+        <button id="settingsBtn" class="icon-btn" title="Settings — theme, fades, reveal sound, prices">⚙</button>
+        <input type="file" id="folderInput" webkitdirectory multiple hidden>
+      </div>
+    </div>
+    <!-- transport bar: always visible -->
+    <div class="transport">
+      <button id="stopAllBtn" title="Stop everything">■ Stop all</button>
+      <label class="master-control" title="Master volume">
+        Master
+        <input type="range" id="masterVolume" min="0" max="1" step="0.01" value="1">
+      </label>
+      <span id="nowPlaying" class="now-playing hint"></span>
+    </div>
+    <!-- panel tabs: only shown on narrow windows (< 1200 px) -->
+    <nav id="panelTabs" class="panel-tabs" aria-label="Panels">
+      <button data-tab="audio" title="Audio (Alt+1)">Audio</button>
+      <button data-tab="visuals" title="Player screen (Alt+2)">Screen</button>
+      <button data-tab="grimoire" title="The Unholy Grimoire (Alt+3)">Grimoire</button>
+      <button data-tab="players" title="Player Overview (Alt+4)">Players</button>
+    </nav>
+  </header>
+
+  <main data-tab="audio">
+    <section class="panel" id="panel-audio" data-tab="audio">
+      <h2 title="Ambient · music · sound effects — reveal and Verkauft sounds are picked in ⚙ Settings">Audio</h2>
+
+      <div class="audio-layer" id="sec-ambient" data-drop-layer="ambient">
+        <h3 title="Loops; changing the sound crossfades slowly">Ambient
+          <button class="add-btn" data-layer="ambient" title="Add audio files (or drop them onto this section)">+ Add</button>
+        </h3>
+        <input type="file" accept="audio/*" multiple hidden data-layer="ambient">
+        <ul class="sound-list" id="list-ambient"></ul>
+        <div class="layer-controls">
+          <button class="mute-btn" data-layer="ambient" title="Mute / unmute">♪</button>
+          <input type="range" class="volume" data-layer="ambient" min="0" max="1" step="0.01" value="0.8">
+        </div>
+      </div>
+
+      <div class="audio-layer" id="sec-music" data-drop-layer="music">
+        <h3 title="Loops; a new track starts instantly while the old one fades out">Music
+          <button class="add-btn" data-layer="music" title="Add audio files (or drop them onto this section)">+ Add</button>
+        </h3>
+        <input type="file" accept="audio/*" multiple hidden data-layer="music">
+        <ul class="sound-list" id="list-music"></ul>
+        <div class="layer-controls">
+          <button class="mute-btn" data-layer="music" title="Mute / unmute">♪</button>
+          <input type="range" class="volume" data-layer="music" min="0" max="1" step="0.01" value="0.7">
+        </div>
+      </div>
+
+      <div class="audio-layer" id="sec-sfx" data-drop-layer="sfx">
+        <h3 title="One-shots that stack on top of each other · right-click a sound to stop it">Sound effects
+          <button class="add-btn" data-layer="sfx" title="Add audio files (or drop them onto this section)">+ Add</button>
+        </h3>
+        <input type="file" accept="audio/*" multiple hidden data-layer="sfx">
+        <div class="sfx-grid" id="list-sfx"></div>
+        <div class="layer-controls">
+          <button class="mute-btn" data-layer="sfx" title="Mute / unmute">♪</button>
+          <input type="range" class="volume" data-layer="sfx" min="0" max="1" step="0.01" value="1">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-visuals" data-tab="visuals">
+      <h2 title="Images, PDFs and player tokens — everything on the second display">Player screen</h2>
+      <div class="layer-controls">
+        <button id="playerBtn" title="Open / close the player window for the second display">▣ Screen: off</button>
+        <button id="blackoutBtn" title="Black out the player screen">█ Blackout</button>
+        <button id="clearScreenBtn" title="Clear the player screen (hides player tokens too)">✕ Clear</button>
+        <span id="playerState" class="hint"></span>
+      </div>
+
+      <div class="audio-layer" id="sec-tokens">
+        <h3 title="Drag the dots on the mini-stage (or the tokens on the player screen) to move them. Drag on empty space to select several tokens (Shift/Ctrl adds, Shift/Ctrl-click toggles one, Esc clears) — shape, colour, ◉, ✕ and moving then apply to the whole selection; Delete removes it.">Tokens <span class="hint" id="tokenSelCount"></span></h3>
+        <div class="layer-controls">
+          <button id="tokensLayerBtn" title="Hide all tokens on the player screen / show them again">◉ Hide all</button>
+          <button id="addTokenBtn" title="Add a token">+ Add token</button>
+          <label class="fade-control" title="Token symbol size (px)">
+            Size
+            <input type="range" id="tokenSizeRange" min="16" max="128" step="2" value="48">
+          </label>
+        </div>
+        <div id="tokenStage" class="token-stage" title="Drag the dots to move tokens"></div>
+        <ul class="token-list" id="list-tokens"></ul>
+      </div>
+
+      <div class="audio-layer" id="sec-visuals" data-drop-layer="visuals">
+        <h3 title="Click a visual to show it on the player screen; click again to clear">Visuals
+          <button class="add-btn" data-layer="visuals" title="Add images or PDFs (or drop them onto this section)">+ Add</button>
+        </h3>
+        <input type="file" accept="image/*,application/pdf" multiple hidden data-layer="visuals">
+        <div class="visual-grid" id="list-visuals"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-grimoire" data-tab="grimoire">
+      <h2 title="Database randomizer · items · abilities · spells">☩ The Unholy Grimoire</h2>
+
+      <div class="audio-layer" id="sec-draw">
+        <h3 title="Shared by the roll and the shop: how many entries per type, around which level">Draw</h3>
+        <div class="layer-controls">
+          <label class="fade-control" title="Rolls are level-weighted around this pick: the further an entry sits from it, the less likely it is to be rolled. (Falloff: ⚙ Settings)">
+            Target level
+            <input type="number" id="grimoireTargetLevel" min="0" step="1" value="1">
+          </label>
+        </div>
+        <div class="grimoire-types" id="grimoireTypeCounts"></div>
+        <div class="hint" id="grimoirePoolHint">No database loaded — load an adventure folder with a database/ subfolder.</div>
+      </div>
+
+      <nav class="sub-tabs" id="grimoireTabs" aria-label="Grimoire">
+        <button data-subtab="roll">⚄ Roll</button>
+        <button data-subtab="database">Database</button>
+        <button data-subtab="shop">🛒 Shop</button>
+        <button data-subtab="brewing">⚗ Brewing</button>
+        <button data-subtab="abilities">✦ Fähigkeiten</button>
+      </nav>
+
+      <div class="sub-pane" data-subpane="roll">
+        <div class="layer-controls">
+          <button id="grimoireRollBtn" title="Roll the entered number of entries per type">⚄ Roll</button>
+          <button id="grimoireClearBtn" title="Clear the roll results (owned entries are kept)">✕ Clear results</button>
+          <button id="grimoireRevealBtn" disabled title="Show the rolled choices on the player screen as trading cards (roll first)">☠ Reveal on player screen</button>
+        </div>
+        <div class="audio-layer" id="sec-results">
+          <h3 title="Clicking a card only shows a reminder — mark entries owned manually in the Database tab">Roll results</h3>
+          <div class="grimoire-results" id="grimoireResults"></div>
+        </div>
+      </div>
+
+      <div class="sub-pane" data-subpane="database">
+        <div class="audio-layer" id="sec-owned">
+          <h3 title="Check what the player owns · + adds an entry to the roll results · 🛒 adds it to the shop">Owned <span class="hint" id="grimoireOwnedCount"></span></h3>
+          <input type="text" id="grimoireOwnedSearch" class="grimoire-search" placeholder="Search entries (title, type, subtype)…">
+          <div class="grimoire-owned-list" id="grimoireOwned"></div>
+        </div>
+        <div class="audio-layer hidden" id="grimoireRevealBlock">
+          <h3>Newly owned</h3>
+          <div class="grimoire-reveal" id="grimoireReveal"></div>
+        </div>
+      </div>
+
+      <div class="sub-pane" data-subpane="shop">
+        <div class="audio-layer" id="shopBlock">
+          <div class="layer-controls">
+            <button id="shopRollBtn" title="Roll a new shop with the Draw counts above (saved automatically). Pricing: ⚙ Settings">🛒 Roll shop</button>
+            <button id="shopRepriceBtn" title="Roll new prices for every ware that is not sold yet">↻ Reprice</button>
+            <button id="shopOpenBtn" disabled title="Show the shop on the player screen (audio keeps playing)">☠ Open shop on player screen</button>
+          </div>
+          <div class="layer-controls">
+            <select id="shopSelect" title="Saved shops — pick one to open it exactly as it was"></select>
+            <input type="text" id="shopName" class="shop-name" placeholder="Shop name" title="Rename this shop">
+            <button id="shopNewBtn" title="Create a new, empty shop">+ New</button>
+            <button id="shopDeleteBtn" class="remove-btn" title="Delete this shop">🗑</button>
+          </div>
+          <div id="shopTotal" class="hint"></div>
+          <div class="grimoire-cards shop-cards" id="shopCards"></div>
+        </div>
+      </div>
+
+      <div class="sub-pane" data-subpane="brewing">
+        <div class="audio-layer" id="sec-brew-ingredients">
+          <h3 title="Pick ingredients (subtype «Zutat»). Highlighted ingredients form a potion together with the selection; dimmed ones don't. The number is how many of the listed potions use it.">Ingredients</h3>
+          <div class="layer-controls">
+            <input type="text" id="brewSearch" class="grimoire-search brew-search" placeholder="Search ingredients…">
+            <button id="brewClearBtn" disabled title="Deselect all ingredients">✕ Clear selection</button>
+          </div>
+          <div class="brew-chips" id="brewIngredients"></div>
+          <div class="hint" id="brewHint"></div>
+        </div>
+        <div class="audio-layer" id="sec-brew-recipes">
+          <h3 title="Potions that contain every selected ingredient — complete ones first. Click a missing ingredient to select it · + adds to the roll results · 🛒 adds to the shop">Potions <span class="hint" id="brewRecipeCount"></span></h3>
+          <div class="grimoire-cards" id="brewRecipes"></div>
+        </div>
+      </div>
+
+      <div class="sub-pane" data-subpane="abilities">
+        <div class="audio-layer" id="sec-abil-chips">
+          <h3 title="Mark abilities (type «Fähigkeit»). Glowing: unlocked by the marked ones · dashed: combines with a marked one (both required by the same ability) · dotted: prerequisite of a marked one · dimmed: unrelated. The number is how many abilities it unlocks.">Abilities</h3>
+          <div class="layer-controls abil-filter">
+            <input type="text" id="abilSearch" class="grimoire-search brew-search" placeholder="Search abilities…">
+            <select id="abilSubtype" class="settings-select" title="Show only one subtype (marked abilities stay visible)"></select>
+            <button id="abilOwnedBtn" title="Mark every ability checked in the Owned list">⇐ Owned</button>
+            <button id="abilClearBtn" disabled title="Unmark all abilities">✕ Clear</button>
+          </div>
+          <div class="brew-chips" id="abilChips"></div>
+          <div class="hint" id="abilHint"></div>
+        </div>
+        <div class="audio-layer" id="sec-abil-unlocks">
+          <h3 title="Abilities that require a marked ability — ✓ available when all of their requirements are marked. Click a missing requirement to mark it · ✦ marks the ability · + roll results · 🛒 shop">Unlocks <span class="hint" id="abilUnlocksCount"></span></h3>
+          <div class="grimoire-cards" id="abilUnlocks"></div>
+        </div>
+        <div class="audio-layer" id="sec-abil-needs">
+          <h3 title="Prerequisites of the marked abilities that are not marked yet">Needs <span class="hint" id="abilNeedsCount"></span></h3>
+          <div class="grimoire-cards" id="abilNeeds"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-players" data-tab="players">
+      <h2 title="Character sheets · one tab per player · saved with the adventure">Player Overview</h2>
+      <div class="player-tabs-row">
+        <div class="player-tabs" id="playerTabs"></div>
+        <button id="addPlayerBtn" title="Add a player">+ Add player</button>
+      </div>
+      <div class="player-empty" id="playerEmptyHint">No players yet — click «+ Add player» to start a roster.</div>
+      <div id="playerSheet" class="hidden"></div>
+    </section>
+  </main>
+
+  <!-- ⚙ Settings: rarely changed options (same element ids as before) -->
+  <dialog id="settingsDialog" class="settings-dialog">
+   <div class="settings-body">
+    <div class="settings-head">
+      <span class="settings-title">⚙ Settings</span>
+      <button id="settingsClose" class="grimoire-detail-close" title="Close (Esc)">✕</button>
+    </div>
+
+    <div class="audio-layer" id="set-appearance">
+      <h3>Appearance</h3>
+      <div class="layer-controls">
+        <label class="theme-control" title="Visual theme — applies to this window and the player window">
+          Theme
+          <select id="themeSelect">
+            <optgroup label="Fantasy">
+              <option value="dark-ages">Dark Fantasy</option>
+              <option value="manuscript">High Fantasy</option>
+            </optgroup>
+            <optgroup label="Horror">
+              <option value="eldritch">Cosmic Horror</option>
+              <option value="gothic">Gothic Horror</option>
+            </optgroup>
+            <optgroup label="Historical">
+              <option value="western">Western</option>
+              <option value="pirates">Pirates</option>
+              <option value="weimar">Noir</option>
+            </optgroup>
+            <optgroup label="Sci-Fi">
+              <option value="steampunk">Steampunk</option>
+              <option value="wasteland">Post-Apocalypse</option>
+              <option value="neon">Cyberpunk</option>
+            </optgroup>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="audio-layer" id="set-fades">
+      <h3>Fades</h3>
+      <div class="layer-controls">
+        <label class="fade-control" title="Crossfade time when the ambient sound changes">
+          Ambient fade
+          <input type="number" id="ambientFade" min="0.1" step="0.5" value="4"> s
+        </label>
+        <label class="fade-control" title="Fade-out time of the old track when the music changes">
+          Music fade
+          <input type="number" id="musicFade" min="0.1" step="0.5" value="6"> s
+        </label>
+      </div>
+    </div>
+
+    <div class="audio-layer" id="set-reveal">
+      <h3 title="Settings for the player-screen reveal of a grimoire roll">Grimoire reveal</h3>
+      <div class="layer-controls">
+        <label class="fade-control" title="Sound effect played when a roll is revealed on the player screen (from the Audio panel's sound effects; the other audio keeps playing)">
+          Reveal sound
+          <select id="grimoireRevealSound" class="settings-select"></select>
+        </label>
+      </div>
+      <div class="layer-controls">
+        <label class="fade-control" title="How long the cards stay face-down before they flip toward the players">
+          Reveal after
+          <input type="number" id="grimoireRevealDelay" min="1" step="1" value="8"> s
+        </label>
+        <label class="fade-control" title="Probability falloff per level of distance: with 0.50, an entry one level away is half as likely as one on target, two levels away a quarter, …">
+          Falloff
+          <input type="range" id="grimoireFalloff" min="0.05" max="0.95" step="0.05" value="0.5">
+          <span id="grimoireFalloffVal" class="hint">0.50</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="audio-layer" id="set-shop">
+      <h3 title="Prices in Münzen: base price + price curve by level, ± variance, rounded">Shop</h3>
+      <div class="layer-controls">
+        <label class="fade-control" title="Sound effect played when a ware is marked VERKAUFT (from the Audio panel's sound effects)">
+          Verkauft sound
+          <select id="shopSoldSound" class="settings-select"></select>
+        </label>
+      </div>
+      <div class="layer-controls">
+        <label class="fade-control" title="How the price grows with the entry's level">
+          Price curve
+          <select id="shopPriceModel" class="settings-select">
+            <option value="linear">Linear — + fixed amount per level</option>
+            <option value="exponential">Exponential — × factor per level</option>
+            <option value="flat">Flat — same price for every level</option>
+          </select>
+        </label>
+      </div>
+      <div class="layer-controls">
+        <label class="fade-control" title="Price of a level-0 entry, in Münzen">
+          Base price
+          <input type="number" id="shopBasePrice" min="0" step="1" value="10"> Münzen
+        </label>
+        <label class="fade-control" id="shopPriceStepLabel" title="Linear curve: Münzen added per level (step = base price gives base × (level + 1))">
+          + per level
+          <input type="number" id="shopPriceStep" min="0" step="1" value="10"> Münzen
+        </label>
+        <label class="fade-control" id="shopPriceGrowthLabel" title="Exponential curve: factor per level (1.5 = each level costs 50 % more than the one below)">
+          × per level
+          <input type="number" id="shopPriceGrowth" min="1" max="10" step="0.05" value="1.5">
+        </label>
+      </div>
+      <div class="layer-controls">
+        <label class="fade-control" title="Random spread around the calculated price, in percent (±)">
+          Variance ±
+          <input type="number" id="shopVariance" min="0" max="100" step="5" value="20"> %
+        </label>
+        <label class="fade-control" title="Round every price to whole coins of this kind (prices stay Münzen)">
+          Round to
+          <select id="shopPriceRound" class="settings-select">
+            <option value="1">1 Münze (Bronze)</option>
+            <option value="5">5 Münzen (Silber)</option>
+            <option value="25">25 Münzen (Gold)</option>
+            <option value="100">100 Münzen (Platin)</option>
+          </select>
+        </label>
+      </div>
+      <div class="hint shop-price-preview" id="shopPricePreview"></div>
+    </div>
+
+    <div class="audio-layer" id="set-shop-offsets">
+      <h3 title="Münzen added to the base price for every ware of that type, before the price curve, variance and rounding. Negative = cheaper. Click a type to unfold offsets per subtype (added on top of the type's offset). Applies to new wares; ↻ Reprice updates the active shop.">Shop · type price offsets</h3>
+      <div class="grimoire-types" id="shopTypeOffsets"></div>
+    </div>
+   </div>
+  </dialog>
+
+  <script src="js/toast.js?v=20261217f"></script>
+  <script src="js/audio.js?v=20261217f"></script>
+  <script src="js/folders.js?v=20261217f"></script>
+  <script src="js/grimoire.js?v=20261217f"></script>
+  <script src="js/shop.js?v=20261217f"></script>
+  <script src="js/brewing.js?v=20261217f"></script>
+  <script src="js/abilities.js?v=20261217f"></script>
+  <script src="js/players.js?v=20261217f"></script>
+  <script src="js/ui.js?v=20261217f"></script>
+  <script src="js/layout.js?v=20261217f"></script>
+</body>
+</html>
